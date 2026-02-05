@@ -1,0 +1,34 @@
+def main():
+    import sys
+    from functools import reduce
+
+    tokens = sys.stdin.read().strip().split()
+    n = int(tokens[0])
+
+    def power4_sum(nums):
+        return reduce(
+            lambda acc, v: acc + (v ** 4 if v <= 0 else 0),
+            nums,
+            0,
+        )
+
+    def solve_case(idx, remaining, out):
+        if remaining == 0:
+            return out
+
+        x = int(tokens[idx])
+        values = list(map(int, tokens[idx + 1 : idx + 1 + x]))
+
+        if len(values) != x:
+            out.append("-1")
+        else:
+            out.append(str(power4_sum(values)))
+
+        return solve_case(idx + 1 + x, remaining - 1, out)
+
+    results = solve_case(1, n, [])
+    sys.stdout.write("\n".join(results))
+
+
+if __name__ == "__main__":
+    main()
