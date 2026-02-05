@@ -1,0 +1,74 @@
+# file: hennge_challenge_004.py
+
+import base64
+import hashlib
+import hmac
+import json
+import struct
+import time
+import urllib.request
+
+
+ENDPOINT = "https://api.challenge.hennge.com/challenges/backend-recursion/004"
+TIME_STEP = 30
+DIGITS = 10
+HASH = hashlib.sha512
+
+
+def generate_totp(email: str, timestamp: int | None = None) -> str:
+    if timestamp is None:
+        timestamp = int(time.time())
+
+    counter = timestamp // TIME_STEP
+    counter_bytes = struct.pack(">Q", counter)
+
+    secret = (email + "HENNGECHALLENGE004").encode()
+    hmac_digest = hmac.new(secret, counter_bytes, HASH).digest()
+
+    offset = hmac_digest[-1] & 0x0F
+    truncated = hmac_digest[offset:offset + 4]
+
+    code_int = struct.unpack(">I", truncated)[0] & 0x7FFFFFFF
+    totp = code_int % (10 ** DIGITS)
+
+    return f"{totp:0{DIGITS}d}"
+
+
+def build_auth_header(email: str, totp: str) -> str:
+    token = f"{email}:{totp}".encode()
+    return "Basic " + base64.b64encode(token).decode()
+
+
+def main():
+    email = "sameerahmedd1989@gmail.com"
+    gist_url = "https://github.com/sameerahmedd1989/Gist/new/main"
+
+    payload = {
+        "github_url": gist_url,
+        "contact_email": email,
+        "solution_language": "python",
+    }
+
+    totp = generate_totp(email)
+    auth_header = build_auth_header(email, totp)
+
+    data = json.dumps(payload).encode()
+
+    request = urllib.request.Request(
+        ENDPOINT,
+        data=data,
+        method="POST",
+        headers={
+            "Authorization": auth_header,
+            "Content-Type": "application/json",
+            "Accept": "*/*",
+        },
+    )
+
+    with urllib.request.urlopen(request) as response:
+        body = response.read().decode()
+        print(response.status, body)
+
+
+if __name__ == "__main__":
+    main()
